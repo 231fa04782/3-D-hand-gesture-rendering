@@ -1,0 +1,5 @@
+{
+  "name": "Gesture3D",
+  "description": "A futuristic gesture-controlled 3D interaction platform. Control 3D models in real-time using hand gestures via webcam.",
+  "requestFramePermissions": ["camera"]
+}
