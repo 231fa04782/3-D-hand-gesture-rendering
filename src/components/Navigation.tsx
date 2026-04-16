@@ -1,13 +1,23 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Box, LayoutDashboard, History, Save, Info, Zap, User, LogIn } from 'lucide-react';
+import { Box, LayoutDashboard, History, Save, Info, Zap, User, LogIn, LogOut, Settings } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
+import { clearAuthToken } from '../lib/api';
 
 export const Navbar = () => {
   const location = useLocation();
   const isAuthPage = ['/login', '/signup'].includes(location.pathname);
-  const isDashboard = location.pathname.startsWith('/dashboard') || location.pathname === '/history' || location.pathname === '/saved-models';
+  const isDashboard = location.pathname.startsWith('/dashboard') || location.pathname === '/history' || location.pathname === '/saved-models' || location.pathname === '/profile';
+  
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  const isLoggedIn = !!localStorage.getItem('token');
+
+  const handleLogout = () => {
+    clearAuthToken();
+    localStorage.removeItem('user');
+    window.location.href = '/';
+  };
 
   if (isAuthPage) return null;
 
@@ -28,10 +38,22 @@ export const Navbar = () => {
         </div>
 
         <div className="flex items-center gap-4">
-          {isDashboard ? (
-             <Link to="/demo" className="px-5 py-2 rounded-full bg-neon-cyan text-black font-semibold text-sm hover:bg-white transition-colors">
-               Launch Demo
-             </Link>
+          {isLoggedIn ? (
+            <div className="flex items-center gap-4">
+               <Link to="/profile" className="flex items-center gap-2 group">
+                  <div className="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-colors">
+                    <User className="w-5 h-5 text-white/50 group-hover:text-neon-cyan transition-colors" />
+                  </div>
+                  <span className="hidden lg:block text-sm font-medium text-white/70">{user?.name?.split(' ')[0]}</span>
+               </Link>
+               <button 
+                 onClick={handleLogout}
+                 className="p-2.5 rounded-full bg-red-500/10 border border-red-500/20 text-red-500 hover:bg-red-500 hover:text-white transition-all group"
+                 title="Logout"
+               >
+                 <LogOut className="w-4 h-4" />
+               </button>
+            </div>
           ) : (
             <>
               <Link to="/login" className="text-sm font-medium text-white/70 hover:text-white transition-colors">
@@ -73,6 +95,8 @@ export const Sidebar = () => {
     { to: '/dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-5 h-5" /> },
     { to: '/history', label: 'History', icon: <History className="w-5 h-5" /> },
     { to: '/saved-models', label: 'Saved Models', icon: <Save className="w-5 h-5" /> },
+    { to: '/profile', label: 'Profile', icon: <User className="w-5 h-5" /> },
+    { to: '/settings', label: 'Settings', icon: <Settings className="w-5 h-5" /> },
   ];
 
   return (

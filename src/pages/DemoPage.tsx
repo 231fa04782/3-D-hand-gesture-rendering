@@ -11,13 +11,20 @@ import {
   Maximize2, 
   Hand, 
   MousePointer2,
-  Info
+  Info,
+  Save,
+  CheckCircle2,
+  X
 } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { Mark5Engine } from '../lib/Mark5Engine';
 import { apiCall } from '../lib/api';
 
+import { useLocation, useNavigate } from 'react-router-dom';
+
 export const DemoPage = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const guidesRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -29,37 +36,72 @@ export const DemoPage = () => {
   const [showGrid, setShowGrid] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [showSaveModal, setShowSaveModal] = useState(false);
+  const [sessionTitle, setSessionTitle] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [loadedModelUrl, setLoadedModelUrl] = useState('');
 
   const engineRef = useRef<Mark5Engine | null>(null);
 
   useEffect(() => {
-    return () => {
-      engineRef.current?.destroy();
-    };
-  }, []);
-
-  const startEngineWithModel = (url: string) => {
-    setIsLoading(true);
-    
-    // Destroy previous instance
-    if (engineRef.current) {
-      engineRef.current.destroy();
-    }
-
-    setTimeout(() => {
-      if (canvasRef.current && videoRef.current && guidesRef.current) {
-        const engine = new Mark5Engine(canvasRef.current, videoRef.current, guidesRef.current, url);
+    // Initialize engine immediately for camera/tracking
+    if (canvasRef.current && videoRef.current && guidesRef.current && !engineRef.current) {
+        const engine = new Mark5Engine(canvasRef.current, videoRef.current, guidesRef.current);
         engine.onTrackingStatusChange = (tracking, gesture) => {
           setIsTracking(tracking);
           setCurrentGesture(gesture);
         };
         engine.init();
         engineRef.current = engine;
-        setHasModel(true);
+    }
+
+    // If we came from Saved Models page or History, load that model immediately
+    const stateModelUrl = location.state?.modelUrl;
+    const stateTransform = location.state?.transform;
+    const stateTitle = location.state?.sessionTitle;
+
+    if (stateModelUrl) {
+      loadModelIntoEngine(stateModelUrl, stateTransform);
+      if (stateTitle) setSessionTitle(stateTitle);
+    }
+
+    return () => {
+      engineRef.current?.destroy();
+      engineRef.current = null;
+    };
+  }, [location.state]);
+
+  const loadModelIntoEngine = (url: string, transform?: any) => {
+    if (!engineRef.current) return;
+    
+    setIsLoading(true);
+    
+    // Apply transforms if any
+    if (transform) {
+      if (transform.rotation) {
+        engineRef.current.targetRotationX = transform.rotation.x;
+        engineRef.current.targetRotationY = transform.rotation.y;
       }
+      if (transform.position) {
+        engineRef.current.targetPositionX = transform.position.x;
+        engineRef.current.targetPositionY = transform.position.y;
+      }
+      if (transform.scale) {
+        engineRef.current.targetScale = transform.scale;
+      }
+    }
+
+    engineRef.current.loadModel(url);
+    setHasModel(true);
+    setLoadedModelUrl(url);
+
+    setTimeout(() => {
       setIsLoading(false);
     }, 1000);
   };
+
+
 
   const setMode = (mode: string) => {
     if (engineRef.current) {
@@ -75,6 +117,11 @@ export const DemoPage = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (!localStorage.getItem('token')) {
+      alert('You must be logged in to upload models.');
+      return;
+    }
+
     setIsLoading(true);
     const formData = new FormData();
     formData.append('modelFile', file);
@@ -88,17 +135,51 @@ export const DemoPage = () => {
       // The backend saves the model and returns it. We need the full URL to load it in ThreeJS
       // Our backend stores the filename in `serverPath` and is statically hosted at /uploads/
       const modelUrl = `http://localhost:5000/uploads/${res.model.serverPath}`;
-      startEngineWithModel(modelUrl);
+      loadModelIntoEngine(modelUrl);
     } catch (err: any) {
+
       console.error('Failed to upload model:', err);
-      alert('Failed to upload model. Please make sure the backend is running.');
+      alert(`Upload failed: ${err.message || 'Unknown error'}. Ensure you are logged in and the file is a valid 3D format (.glb, .obj).`);
       setIsLoading(false);
+    }
+  };
+
+
+  const handleSaveSession = async () => {
+    if (!localStorage.getItem('token')) {
+      alert('Please log in to save your session!');
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      await apiCall('/sessions', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: sessionTitle || 'New Session',
+          modelUrl: loadedModelUrl,
+          transform: {
+            rotation: { x: engineRef.current?.targetRotationX, y: engineRef.current?.targetRotationY },
+            position: { x: engineRef.current?.targetPositionX, y: engineRef.current?.targetPositionY },
+            scale: engineRef.current?.targetScale
+          }
+        })
+      });
+      setSaveSuccess(true);
+      setTimeout(() => {
+        setSaveSuccess(false);
+        setShowSaveModal(false);
+      }, 2000);
+    } catch (err) {
+      alert('Failed to save session');
+    } finally {
+      setIsSaving(false);
     }
   };
 
   return (
     <div className="h-screen w-screen bg-black overflow-hidden relative">
-      <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover z-0 opacity-40 block" style={{ transform: "scaleX(-1)" }} autoPlay playsInline />
+      <video ref={videoRef} className="absolute inset-0 w-full h-full object-cover z-0 opacity-100 block" style={{ transform: "scaleX(-1)" }} autoPlay playsInline muted />
       <canvas ref={guidesRef} className="absolute inset-0 w-full h-full z-10 pointer-events-none object-cover" style={{ transform: "scaleX(-1)" }} />
       <canvas ref={canvasRef} className="absolute inset-0 z-20 pointer-events-none" />
 
@@ -141,6 +222,13 @@ export const DemoPage = () => {
           <ToolbarButton icon={<Grid />} label="Rotate" onClick={() => setMode('rotate')} />
           <ToolbarButton icon={<Sun />} label="Move" onClick={() => setMode('move')} />
           <ToolbarButton icon={<Info />} label="Precision" onClick={() => setMode('precision')} />
+          
+          {hasModel && (
+            <>
+              <div className="h-px bg-white/10 mx-2" />
+              <ToolbarButton icon={<Save className="text-neon-cyan" />} label="Save Session" onClick={() => setShowSaveModal(true)} />
+            </>
+          )}
         </div>
       </aside>
 
@@ -209,6 +297,69 @@ export const DemoPage = () => {
                 </button>
               </div>
             </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {/* Save Session Modal */}
+      <AnimatePresence>
+        {showSaveModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md pointer-events-auto"
+          >
+            <motion.div 
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              className="glass-panel p-8 max-w-sm w-full border-white/10 bg-black/80 relative"
+            >
+              <button 
+                onClick={() => setShowSaveModal(false)}
+                className="absolute top-4 right-4 p-2 text-white/30 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              <div className="text-center mb-6">
+                <div className="w-12 h-12 bg-neon-cyan/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                  <Save className="w-6 h-6 text-neon-cyan" />
+                </div>
+                <h3 className="text-xl font-bold">Save Workspace</h3>
+                <p className="text-sm text-white/50 mt-1">Store this interactive session in your profile.</p>
+              </div>
+
+              {saveSuccess ? (
+                <motion.div 
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex flex-col items-center py-4"
+                >
+                  <CheckCircle2 className="w-12 h-12 text-green-500 mb-2" />
+                  <span className="text-green-500 font-bold tracking-widest uppercase text-xs">Session Saved!</span>
+                </motion.div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-bold text-white/30 uppercase tracking-widest ml-1">Session Title</label>
+                    <input 
+                      type="text" 
+                      value={sessionTitle}
+                      onChange={(e) => setSessionTitle(e.target.value)}
+                      placeholder="e.g. Robot Head Inspection"
+                      className="w-full bg-white/5 border border-white/10 rounded-xl py-3 px-4 focus:outline-none focus:border-neon-cyan transition-colors text-sm"
+                    />
+                  </div>
+                  <button
+                    onClick={handleSaveSession}
+                    disabled={isSaving}
+                    className="w-full py-3 bg-neon-cyan text-black font-bold rounded-xl hover:scale-105 active:scale-95 transition-all disabled:opacity-50"
+                  >
+                    {isSaving ? 'Saving...' : 'Confirm Save'}
+                  </button>
+                </div>
+              )}
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

@@ -33,6 +33,11 @@ export const Dashboard = () => {
     fetchDashboardData();
   }, [navigate]);
 
+  const handleOpenDemo = (url: string) => {
+    navigate('/demo', { state: { modelUrl: url } });
+  };
+
+
   return (
     <div className="min-h-screen bg-black">
       <Sidebar />
@@ -73,6 +78,7 @@ export const Dashboard = () => {
                     name={String(m.name)} 
                     date={new Date(m.createdAt).toLocaleDateString()} 
                     type={String((m.name.split('.').pop() || 'Unknown').toUpperCase())} 
+                    onClick={() => handleOpenDemo(m.url)}
                   />
                 ))}
               </div>
@@ -112,8 +118,11 @@ const StatCard: React.FC<{ icon: React.ReactNode; label: string; value: string }
   </div>
 );
 
-const ModelItem: React.FC<{ name: string; date: string; type: string }> = ({ name, date, type }) => (
-  <div className="glass-panel p-4 flex items-center justify-between group hover:border-white/20 transition-all cursor-pointer">
+const ModelItem: React.FC<{ name: string; date: string; type: string; onClick: () => void }> = ({ name, date, type, onClick }) => (
+  <div 
+    onClick={onClick}
+    className="glass-panel p-4 flex items-center justify-between group hover:border-white/20 transition-all cursor-pointer"
+  >
     <div className="flex items-center gap-4">
       <div className="w-12 h-12 rounded-lg bg-white/5 flex items-center justify-center">
         <Box className="w-6 h-6 text-white/30 group-hover:text-neon-cyan transition-colors" />
@@ -128,6 +137,7 @@ const ModelItem: React.FC<{ name: string; date: string; type: string }> = ({ nam
     </button>
   </div>
 );
+
 
 const ActionCard: React.FC<{ title: string; description: string }> = ({ title, description }) => (
   <div className="glass-panel p-6 hover:bg-white/5 transition-all cursor-pointer border-white/5 group">

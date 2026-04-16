@@ -43,8 +43,30 @@ export const AuthPage = ({ type }: { type: 'login' | 'signup' }) => {
     }
   };
 
+  const handleFakeLogin = async (provider: 'google' | 'github') => {
+    setIsLoading(true);
+    setError('');
+    try {
+      const mockData = provider === 'google' 
+        ? { name: 'Google Explorer', email: 'guest.google@example.com', picture: 'https://cdn-icons-png.flaticon.com/512/2991/2991148.png', provider }
+        : { name: 'GitHub Coder', email: 'guest.github@example.com', picture: 'https://cdn-icons-png.flaticon.com/512/25/25231.png', provider };
+
+      const res = await apiCall('/auth/fake', {
+        method: 'POST',
+        body: JSON.stringify(mockData)
+      });
+      setAuthToken(res.token);
+      localStorage.setItem('user', JSON.stringify(res.user));
+      navigate('/dashboard');
+    } catch (err: any) {
+      setError(`Mock ${provider} login failed`);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-center px-6 relative overflow-hidden">
+    <div className="min-h-screen flex items-center justify-center px-6 relative overflow-hidden bg-black text-white">
       <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-neon-cyan/10 blur-[100px] rounded-full -z-10" />
       <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-neon-purple/10 blur-[100px] rounded-full -z-10" />
 
@@ -139,11 +161,21 @@ export const AuthPage = ({ type }: { type: 'login' | 'signup' }) => {
           </div>
 
           <div className="mt-8 grid grid-cols-2 gap-4">
-            <button className="flex items-center justify-center gap-2 py-3 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-colors cursor-not-allowed opacity-50">
+            <button 
+              type="button"
+              onClick={() => handleFakeLogin('github')}
+              disabled={isLoading}
+              className="flex items-center justify-center gap-2 py-3 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-colors disabled:opacity-50"
+            >
               <Github className="w-5 h-5" />
               <span className="text-sm font-medium">GitHub</span>
             </button>
-            <button className="flex items-center justify-center gap-2 py-3 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-colors cursor-not-allowed opacity-50">
+            <button 
+              type="button" 
+              onClick={() => handleFakeLogin('google')}
+              disabled={isLoading}
+              className="flex items-center justify-center gap-2 py-3 bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 transition-colors disabled:opacity-50"
+            >
               <Chrome className="w-5 h-5" />
               <span className="text-sm font-medium">Google</span>
             </button>

@@ -43,7 +43,7 @@ export class Mark5Engine {
     private canvas: HTMLCanvasElement,
     private video: HTMLVideoElement,
     private guidesCanvas: HTMLCanvasElement,
-    private modelUrl: string
+    private modelUrl?: string
   ) {}
 
   public init() {
@@ -63,27 +63,34 @@ export class Mark5Engine {
 
     const loader = new GLTFLoader();
     if (this.modelUrl) {
-      loader.load(this.modelUrl, (gltf) => {
-        this.model = gltf.scene;
-        
-        const box = new THREE.Box3().setFromObject(this.model);
-        const center = box.getCenter(new THREE.Vector3());
-        this.model.position.sub(center);
-
-        this.baseScale = this.model.scale.x;
-        this.targetScale = this.baseScale;
-        this.scene!.add(this.model);
-
-        if (gltf.animations && gltf.animations.length > 0) {
-          this.mixer = new THREE.AnimationMixer(this.model);
-          this.mixer.clipAction(gltf.animations[0]).play();
-        }
-      });
+      this.loadModel(this.modelUrl);
     }
 
     this.setupMediaPipe();
     this.animate();
   }
+
+  public loadModel(url: string) {
+    const loader = new GLTFLoader();
+    loader.load(url, (gltf) => {
+      if (this.model) this.scene?.remove(this.model);
+      
+      this.model = gltf.scene;
+      const box = new THREE.Box3().setFromObject(this.model);
+      const center = box.getCenter(new THREE.Vector3());
+      this.model.position.sub(center);
+
+      this.baseScale = this.model.scale.x;
+      this.targetScale = this.baseScale;
+      this.scene!.add(this.model);
+
+      if (gltf.animations && gltf.animations.length > 0) {
+        this.mixer = new THREE.AnimationMixer(this.model);
+        this.mixer.clipAction(gltf.animations[0]).play();
+      }
+    });
+  }
+
 
   private setupMediaPipe() {
     this.hands = new Hands({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });

@@ -10,10 +10,17 @@ import { HowItWorksPage } from './pages/HowItWorksPage';
 import { AboutPage } from './pages/AboutPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { SavedModelsPage } from './pages/SavedModelsPage';
+import { ProfilePage } from './pages/ProfilePage';
+
+import { GoogleOAuthProvider } from '@react-oauth/google';
+
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com';
 
 export default function App() {
   return (
-    <Router>
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+      <Router>
+
       <div className="min-h-screen bg-black text-white selection:bg-neon-cyan/30">
         <Navbar />
         <Routes>
@@ -27,9 +34,11 @@ export default function App() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/saved-models" element={<SavedModelsPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>
     </Router>
+  </GoogleOAuthProvider>
   );
 }

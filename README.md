@@ -1,20 +1,30 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# 🪄 Gesture 3D Frontend (UI & UX1)
 
-# Run and deploy your AI Studio app
+This is the React-based frontend for **Gesture 3D Studio**, bringing real-time hand-tracking and 3D orchestration directly to your browser.
 
-This contains everything you need to run your app locally.
+## 🚀 Run the Full Studio Locally
 
-View your app in AI Studio: https://ai.studio/apps/e628c041-b10b-4aeb-b7a9-c876a853b3e5
+To get the full experience (Uploads, Auth, and History), make sure to run both the frontend and the backend:
 
-## Run Locally
+1.  **Start the Backend**:
+    *   `cd ../../server`
+    *   `npm install`
+    *   `npm run dev` (Runs on port 5000)
 
-**Prerequisites:**  Node.js
+2.  **Start the Frontend**:
+    *   `npm install`
+    *   `npm run dev` (Runs on port 3000)
 
+## 🎨 Core Interactions
+- **Select Model**: Upload any `.glb` or `.obj` file.
+- **Enable Camera**: Allow webcam access for MediaPipe tracking.
+- **Gestures**: 
+  - 🤏 **Pinch**: Move/Rotate.
+  - 🧤 **Hands apart**: Scale object.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## ⚙️ Tech Highlights
+- **Engine**: Three.js + MediaPipe Hand Landmarks.
+- **UI**: Framer Motion + Glassmorphism.
+
+---
+View the full project documentation in the [Root README](../../README.md).
